@@ -2542,7 +2542,7 @@ function dashIntake() {
   const pendNote = pending.length ? ` <span style="color:var(--accent)">· 미입고 ${pending.length}건</span>` : '';
   const head = `<div class="i-listhead">
     <span class="i-listtitle">입고 이력 <span style="color:var(--text3)">· ${from} ~ ${to}</span>${pendNote}</span>
-    <button class="i-addbtn" onclick="openAddIntake()">＋ 입고 등록</button>
+    <button class="i-addbtn" onclick="openAddIntake()">＋ 등록</button>
   </div>`;
   let table;
   if (!list.length) {
