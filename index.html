@@ -293,6 +293,35 @@
   .d-lg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--text2); margin-top: 7px; }
   .d-lg span { display: flex; align-items: center; gap: 4px; }
   .d-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  .i-searchbar { display: flex; gap: 7px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; margin-bottom: 12px; }
+  .i-searchbar input { border: 1px solid var(--border2); background: #faf9f7; border-radius: 6px; font-family: var(--mono); font-size: 12px; color: var(--text); padding: 6px 8px; outline: none; min-width: 0; flex: 1; -webkit-appearance: none; }
+  .i-searchbar input:focus { border-color: var(--accent); }
+  .i-tilde { color: var(--text3); font-family: var(--mono); font-size: 12px; }
+  .i-listhead { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+  .i-listtitle { font-size: 12px; color: var(--text2); font-family: var(--mono); letter-spacing: .04em; }
+  .i-addbtn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; font-size: 12px; padding: 6px 12px; cursor: pointer; font-family: var(--sans); }
+  .i-addbtn:active { background: var(--accent2); }
+  .i-table { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .i-thead, .i-row { display: grid; grid-template-columns: 58px 1fr 44px 60px 62px; gap: 5px; padding: 9px 12px; align-items: center; }
+  .i-thead { padding: 7px 12px 5px; border-bottom: 1px solid var(--border); }
+  .i-thead span { font-size: 9px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+  .i-thead span:nth-child(n+3), .i-row > div:nth-child(n+3) { text-align: right; }
+  .i-row { border-top: 1px solid var(--surface2); cursor: pointer; transition: background .1s; }
+  .i-row:active { background: var(--surface2); }
+  .i-row-pending { background: #fffdf7; }
+  .i-pend { display: inline-block; font-size: 9px; font-family: var(--mono); font-weight: 500; padding: 1px 5px; border-radius: 3px; background: rgba(184,112,32,.12); color: var(--accent); border: 1px solid rgba(184,112,32,.3); }
+  .i-d1 { font-size: 11px; font-family: var(--mono); color: var(--blue); font-weight: 500; }
+  .i-d2 { font-size: 9px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+  .i-nm { font-size: 12px; font-weight: 500; letter-spacing: -.01em; }
+  .i-sup { font-size: 10px; color: var(--text2); font-family: var(--mono); margin-top: 1px; }
+  .i-qty { font-family: var(--mono); font-size: 11px; color: var(--green); font-weight: 500; }
+  .i-unit { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+  .i-tot { font-family: var(--mono); font-size: 11px; color: var(--text); font-weight: 500; }
+  .i-foot { text-align: center; font-size: 10px; color: var(--text3); font-family: var(--mono); padding: 9px 0 2px; }
+  .i-totalbox { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; padding: 11px 13px; background: #fdf6ec; border: 1px solid #efe0c8; border-radius: 8px; }
+  .i-totalbox .l { font-size: 11px; color: var(--accent2); font-family: var(--mono); }
+  .i-totalbox .v { font-size: 16px; font-weight: 500; font-family: var(--mono); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1689,6 +1718,16 @@ let editingItemId = null;
 let editingLogId = null;
 let detailItemId = null;
 
+let intakeState = [];
+function monthsAgoKST(n) {
+  const d = new Date(Date.now() + 9 * 3600 * 1000);
+  d.setMonth(d.getMonth() - n);
+  return d.toISOString().slice(0, 10);
+}
+let intakeFrom = monthsAgoKST(2);
+let intakeTo = todayKST();
+let editingIntakeId = null;
+
 function initFirebase(url) {
   DB_URL = url;
   localStorage.setItem(FB_URL_KEY, url);
@@ -1718,6 +1757,13 @@ function startSync() {
     render();
     setSyncState('ok', '동기화됨');
   }, () => { setSyncState('err', '오류'); });
+
+  const intakeRef = ref(db, 'intake');
+  onValue(intakeRef, snap => {
+    const data = snap.val();
+    intakeState = data ? Object.entries(data).map(([id, v]) => ({ id, ...v })) : [];
+    render();
+  });
 
   const setRef = ref(db, 'settings');
   onValue(setRef, snap => {
@@ -2355,12 +2401,14 @@ function renderDashboard() {
   const subTabs = `<div class="dash-sub">
     <div class="dsub ${dashSub==='today'?'on':''}" onclick="setDashSub('today')">현황</div>
     <div class="dsub ${dashSub==='date'?'on':''}" onclick="setDashSub('date')">날짜조회</div>
+    <div class="dsub ${dashSub==='intake'?'on':''}" onclick="setDashSub('intake')">입고</div>
     <div class="dsub ${dashSub==='origin'?'on':''}" onclick="setDashSub('origin')">산지별</div>
     <div class="dsub ${dashSub==='blend'?'on':''}" onclick="setDashSub('blend')">블렌드</div>
   </div>`;
   let body = '';
   if (dashSub === 'today') body = dashToday();
   else if (dashSub === 'date') body = dashDateView();
+  else if (dashSub === 'intake') body = dashIntake();
   else if (dashSub === 'origin') body = dashOrigin();
   else if (dashSub === 'blend') body = dashBlend();
   el.innerHTML = subTabs + body;
@@ -2440,6 +2488,170 @@ function dashDateView() {
 }
 
 window.setDashDate = function(v) { dashDate = v; renderDashboard(); };
+
+function fmtWon(n) { return '₩' + Math.round(n || 0).toLocaleString('ko-KR'); }
+function fmtMd(dateStr) {
+  if (!dateStr) return '—';
+  const p = dateStr.split('-');
+  return p.length === 3 ? `${p[1]}/${p[2]}` : dateStr;
+}
+
+function intakeRowHtml(r) {
+  const q = parseFloat(r.qty) || 0;
+  const u = parseFloat(r.unitPrice) || 0;
+  const pending = !r.inDate;
+  const dateCell = pending
+    ? `<span class="i-pend">미입고</span><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>`
+    : `<div class="i-d1">${fmtMd(r.inDate)}</div><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>`;
+  return `<div class="i-row${pending ? ' i-row-pending' : ''}" onclick="openEditIntake('${r.id}')">
+    <div>${dateCell}</div>
+    <div><div class="i-nm">${r.item || '—'}</div>${r.supplier ? `<div class="i-sup">${r.supplier}</div>` : ''}</div>
+    <div class="i-qty">${q ? q + 'kg' : '—'}</div>
+    <div class="i-unit">${u ? u.toLocaleString('ko-KR') : '—'}</div>
+    <div class="i-tot">${fmtWon(q * u)}</div>
+  </div>`;
+}
+
+function dashIntake() {
+  const from = intakeFrom, to = intakeTo;
+  const pending = intakeState
+    .filter(r => !r.inDate)
+    .sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
+  const received = intakeState
+    .filter(r => r.inDate && r.inDate >= from && r.inDate <= to)
+    .sort((a, b) => (b.inDate || '').localeCompare(a.inDate || ''));
+  const list = pending.concat(received);
+  let totalKg = 0, totalWon = 0;
+  list.forEach(r => {
+    const q = parseFloat(r.qty) || 0;
+    const u = parseFloat(r.unitPrice) || 0;
+    totalKg += q; totalWon += q * u;
+  });
+  const bar = `<div class="i-searchbar">
+    <span style="color:var(--text3);font-size:13px">🔍</span>
+    <input type="date" id="intakeFrom" value="${from}" onchange="setIntakeRange('from', this.value)" />
+    <span class="i-tilde">~</span>
+    <input type="date" id="intakeTo" value="${to}" onchange="setIntakeRange('to', this.value)" />
+  </div>`;
+  const cards = `<div class="d-mcards" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="d-mc"><div class="d-mc-l">입고량 (미입고 포함)</div><div class="d-mc-v">${Math.round(totalKg * 10) / 10}<span style="font-size:12px;color:var(--text2)"> kg</span></div></div>
+    <div class="d-mc"><div class="d-mc-l">금액 (미입고 포함)</div><div class="d-mc-v" style="color:var(--accent2)">${fmtWon(totalWon)}</div></div>
+    <div class="d-mc"><div class="d-mc-l">건수</div><div class="d-mc-v">${list.length}<span style="font-size:12px;color:var(--text2)"> 건</span></div></div>
+  </div>`;
+  const pendNote = pending.length ? ` <span style="color:var(--accent)">· 미입고 ${pending.length}건</span>` : '';
+  const head = `<div class="i-listhead">
+    <span class="i-listtitle">입고 이력 <span style="color:var(--text3)">· ${from} ~ ${to}</span>${pendNote}</span>
+    <button class="i-addbtn" onclick="openAddIntake()">＋ 입고 등록</button>
+  </div>`;
+  let table;
+  if (!list.length) {
+    table = '<div class="empty">해당 기간에 입고 이력이 없습니다.</div>';
+  } else {
+    table = `<div class="i-table">
+      <div class="i-thead"><span>입고일</span><span>품목</span><span>수량</span><span>단가/kg</span><span>총액</span></div>
+      ${list.map(intakeRowHtml).join('')}
+    </div>`;
+  }
+  const foot = `<div class="i-foot">미입고(주문 선등록) 건은 기간과 무관하게 상단에 표시 · 입고 완료 건은 최근 2개월 기준</div>`;
+  return bar + cards + head + table + foot;
+}
+
+window.setIntakeRange = function(which, v) {
+  if (which === 'from') intakeFrom = v; else intakeTo = v;
+  renderDashboard();
+};
+
+function intakeFormHtml(r = {}) {
+  return `
+    <div class="form-group">
+      <div class="form-row2">
+        <div>
+          <label class="form-label">주문일</label>
+          <input type="date" class="form-input" id="fin-order" value="${r.orderDate || todayKST()}" />
+        </div>
+        <div>
+          <label class="form-label">입고일 <span style="text-transform:none;color:var(--text3)">· 받으면 입력</span></label>
+          <input type="date" class="form-input" id="fin-in" value="${r.inDate || ''}" />
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">품목</label>
+      <input class="form-input" id="fin-item" value="${r.item || ''}" placeholder="예: 브라질 세하도" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <div class="form-row2">
+        <div>
+          <label class="form-label">수량 (kg)</label>
+          <input class="form-input" id="fin-qty" type="number" step="0.1" value="${r.qty ?? ''}" placeholder="60" oninput="recalcIntakeTotal()" />
+        </div>
+        <div>
+          <label class="form-label">1kg 단가 (원)</label>
+          <input class="form-input" id="fin-price" type="number" value="${r.unitPrice ?? ''}" placeholder="9000" oninput="recalcIntakeTotal()" />
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">공급처</label>
+      <input class="form-input" id="fin-sup" value="${r.supplier || ''}" placeholder="예: 지에스씨" autocomplete="off" />
+    </div>
+    <div class="i-totalbox">
+      <span class="l">총액 (자동계산)</span>
+      <span class="v" id="fin-total">₩0</span>
+    </div>`;
+}
+
+window.recalcIntakeTotal = function() {
+  const q = parseFloat(document.getElementById('fin-qty').value) || 0;
+  const u = parseFloat(document.getElementById('fin-price').value) || 0;
+  document.getElementById('fin-total').textContent = fmtWon(q * u);
+};
+
+window.openAddIntake = function() {
+  editingIntakeId = null;
+  document.getElementById('modalTitle').textContent = '입고 등록';
+  document.getElementById('modalBody').innerHTML = intakeFormHtml();
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-cancel" onclick="closeModal()">취소</button>
+    <button class="btn-save" onclick="saveIntake()">저장</button>`;
+  showModal();
+  recalcIntakeTotal();
+};
+
+window.openEditIntake = function(id) {
+  const r = intakeState.find(x => x.id === id);
+  if (!r) return;
+  editingIntakeId = id;
+  document.getElementById('modalTitle').textContent = '입고 수정';
+  document.getElementById('modalBody').innerHTML = intakeFormHtml(r);
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-delete" onclick="doDeleteIntake()">삭제</button>
+    <button class="btn-save" onclick="saveIntake()">저장</button>`;
+  showModal();
+  recalcIntakeTotal();
+};
+
+window.saveIntake = async function() {
+  if (!db) return;
+  const data = {
+    orderDate: document.getElementById('fin-order').value,
+    inDate: document.getElementById('fin-in').value,
+    item: document.getElementById('fin-item').value.trim(),
+    qty: document.getElementById('fin-qty').value.trim(),
+    unitPrice: document.getElementById('fin-price').value.trim(),
+    supplier: document.getElementById('fin-sup').value.trim(),
+  };
+  const id = editingIntakeId || ('in' + Date.now());
+  await set(ref(db, `intake/${id}`), data);
+  closeModal();
+};
+
+window.doDeleteIntake = async function() {
+  if (!editingIntakeId) return;
+  if (!confirm('이 입고 이력을 삭제할까요?')) return;
+  await remove(ref(db, `intake/${editingIntakeId}`));
+  closeModal();
+};
 
 function originUsage(period) {
   const now = new Date(todayKST() + 'T00:00:00');
@@ -2537,7 +2749,7 @@ window.connectFirebase = function() {
 function showModal() { document.getElementById('modalBg').classList.add('show'); }
 window.closeModal = function() {
   document.getElementById('modalBg').classList.remove('show');
-  editingItemId = null; editingLogId = null;
+  editingItemId = null; editingLogId = null; editingIntakeId = null;
 };
 window.bgClose = function(e) {
   if (e.target === document.getElementById('modalBg')) closeModal();
