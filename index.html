@@ -4,6 +4,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>ULL · 로스팅 프로파일</title>
+<script>
+(function(){try{var s=localStorage.getItem('wondag_theme');var d=(s==='dark')||(s!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b87020'/%3E%3Cpath d='M10 22C18 30 20 40 28 40C38 40 40 20 54 14' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='40' r='3.2' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap');
@@ -26,6 +29,31 @@
     --sans: 'Noto Sans KR', sans-serif;
   }
 
+  html[data-theme="dark"] {
+    --bg: #15130e;
+    --surface: #1f1b14;
+    --surface2: #2a251c;
+    --border: #38322a;
+    --border2: #4a4338;
+    --text: #efe9df;
+    --text2: #b4ac9e;
+    --text3: #857d70;
+    --accent: #e0973f;
+    --accent2: #d08a3c;
+    --red: #e36a6a;
+    --green: #57b681;
+    --blue: #5fa0e6;
+  }
+  html[data-theme="dark"] .memo-row { background: #241d0f; }
+  html[data-theme="dark"] .settings-card { background: #241f15; border-color: #40371f; }
+  html[data-theme="dark"] .config-banner { background: #241f15; border-color: #40371f; }
+  html[data-theme="dark"] .ref-panel { background: #15202c; border-color: #27384a; }
+  html[data-theme="dark"] .ref-row:active { background: #1b2a3a; }
+  html[data-theme="dark"] .i-searchbar input { background: #171310; }
+  html[data-theme="dark"] .i-row-pending { background: #241d0f; }
+  html[data-theme="dark"] .i-totalbox { background: #241f14; border-color: #40371f; }
+  html[data-theme="dark"] .d-numbadge { background: #3a2c12; color: #f0b968; }
+
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
 
@@ -45,6 +73,8 @@
   .sync-label { font-size: 11px; color: var(--text3); font-family: var(--mono); }
   .trash-btn { position: relative; border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; border-radius: 6px; color: var(--text2); }
   .trash-btn:active { background: var(--surface2); }
+  .theme-btn { border: none; background: none; cursor: pointer; font-size: 15px; line-height: 1; padding: 4px; border-radius: 6px; color: var(--text2); }
+  .theme-btn:active { background: var(--surface2); }
   .trash-count { position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--red); color: #fff; font-size: 9px; font-family: var(--mono); font-weight: 500; display: none; align-items: center; justify-content: center; line-height: 15px; }
   .trash-count.show { display: flex; }
   .trash-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
@@ -122,6 +152,13 @@
   .log-date { font-size: 10px; color: var(--blue); font-family: var(--mono); font-weight: 500; }
   .log-weight { font-size: 10px; color: var(--green); font-family: var(--mono); font-weight: 500; }
 
+  .refp-row { display: grid; grid-template-columns: 90px 90px 52px 1fr; align-items: center; padding: 7px 14px; border-top: 1px solid var(--border); background: rgba(184,112,32,.07); }
+  .refp-val { font-family: var(--mono); font-size: 12px; color: var(--text); font-weight: 700; }
+  .refp-dtr { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 700; }
+  .refp-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .refp-tag { font-size: 10px; color: var(--accent2); font-family: var(--mono); font-weight: 500; }
+  .refp-date { font-size: 10px; color: var(--text3); font-family: var(--mono); font-weight: 500; }
+
   .flag { display: inline-block; font-size: 9px; font-family: var(--mono); padding: 1px 4px; border-radius: 3px; margin-left: 3px; font-weight: 500; }
   .flag-d { background: rgba(192,48,48,.1); color: var(--red); border: 1px solid rgba(192,48,48,.25); }
   .flag-r { background: rgba(46,125,80,.1); color: var(--green); border: 1px solid rgba(46,125,80,.25); }
@@ -174,6 +211,15 @@
   .settings-val { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; font-family: var(--mono); display: flex; gap: 6px; align-items: baseline; }
   .settings-val .k { color: var(--text3); font-size: 10px; }
   .settings-val .v { color: var(--text); font-weight: 500; }
+
+  .cp-section { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+  .cp-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+  .cp-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--accent2); font-family: var(--mono); letter-spacing: .03em; }
+  .cp-empty { color: var(--text3); font-weight: 400; font-size: 10px; }
+  .cp-date { color: var(--text3); font-weight: 400; font-size: 10px; }
+  .cp-chev { color: var(--text3); font-size: 12px; transition: transform .2s; }
+  .cp-body { margin-top: 9px; font-size: 12.5px; line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px; }
+  .cp-placeholder { color: var(--text3); font-size: 11px; }
 
   .search-wrap { position: relative; margin-bottom: 14px; }
   .search-input {
@@ -347,6 +393,7 @@
 <div class="header">
   <div class="logo">ULL<span> / 로스팅 프로파일</span></div>
   <div class="header-right">
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="다크모드">🌙</button>
     <button class="trash-btn" id="trashBtn" onclick="openTrash()" title="휴지통">🗑<span class="trash-count" id="trashCount"></span></button>
     <div class="sync-dot ok" id="syncDot"></div>
     <span class="sync-label" id="syncLabel">동기화됨</span>
@@ -1716,9 +1763,38 @@ let DB_URL = localStorage.getItem(FB_URL_KEY) || DEFAULT_FB_URL;
 let db = null;
 let unsubscribe = null;
 let state = { 'CBOB-120': [], 'CBOB-30': [], 'CBOB-5': [] };
-let curMachine = 'CBOB-120';
-let curView = 'machine';
+const LAST_TAB_KEY = 'wondag_last_tab';
+const VALID_MACHINES = ['CBOB-120', 'CBOB-30', 'CBOB-5'];
+let _savedTab = {};
+try { _savedTab = JSON.parse(localStorage.getItem(LAST_TAB_KEY) || '{}') || {}; } catch (e) { _savedTab = {}; }
+let curMachine = VALID_MACHINES.includes(_savedTab.machine) ? _savedTab.machine : 'CBOB-120';
+let curView = _savedTab.view === 'dashboard' ? 'dashboard' : 'machine';
 let dashSub = 'today';
+function applyActiveTab() {
+  document.querySelectorAll('.tab').forEach(t => {
+    const active = curView === 'dashboard'
+      ? t.dataset.view === 'dashboard'
+      : t.dataset.m === curMachine;
+    t.classList.toggle('active', active);
+  });
+}
+
+const THEME_KEY = 'wondag_theme';
+let curTheme = (function() {
+  try { const s = localStorage.getItem(THEME_KEY); if (s === 'dark' || s === 'light') return s; } catch (e) {}
+  try { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'; } catch (e) {}
+  return 'light';
+})();
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  const b = document.getElementById('themeBtn');
+  if (b) { b.textContent = t === 'dark' ? '☀️' : '🌙'; b.title = t === 'dark' ? '라이트모드' : '다크모드'; }
+}
+window.toggleTheme = function() {
+  curTheme = curTheme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+  applyTheme(curTheme);
+};
 function todayKST() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -1841,6 +1917,7 @@ const SETTINGS_SCHEMA = {
 };
 let machineSettings = { 'CBOB-120': {}, 'CBOB-30': {}, 'CBOB-5': {} };
 let searchQuery = '';
+let checkpointOpen = false;
 
 async function dbSaveSettings(machine, vals) {
   if (!db) return;
@@ -1938,6 +2015,18 @@ function fbKey(s) {
   return s.replace(/[.#$/\[\]\s]/g, '_');
 }
 
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+window.toggleCheckpoint = function() {
+  checkpointOpen = !checkpointOpen;
+  const b = document.getElementById('cpBody');
+  const c = document.getElementById('cpChev');
+  if (b) b.style.display = checkpointOpen ? 'block' : 'none';
+  if (c) c.style.transform = checkpointOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+};
+
 function renderSettings() {
   const schema = SETTINGS_SCHEMA[curMachine];
   const vals = machineSettings[curMachine] || {};
@@ -1953,12 +2042,27 @@ function renderSettings() {
     </div>`;
   }).join('');
 
+  const cp = (vals['_checkpoint'] || '').trim();
+  const cpAt = vals['_checkpoint_at'] || '';
+  const cpBodyHtml = cp
+    ? escHtml(cp)
+    : '<span class="cp-placeholder">기록된 체크포인트가 없습니다. ✎ 에서 입력하세요.</span>';
+  let cpTitleSuffix = ' <span class="cp-empty">없음</span>';
+  if (cp) cpTitleSuffix = cpAt ? ` <span class="cp-date">${cpAt}</span>` : '';
+  const checkpoint = `<div class="cp-section">
+      <div class="cp-head" role="button" tabindex="0" onclick="toggleCheckpoint()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCheckpoint();}">
+        <span class="cp-title">👁 체크포인트${cpTitleSuffix}</span>
+        <span class="cp-chev" id="cpChev" style="transform:rotate(${checkpointOpen ? '180' : '0'}deg)">▾</span>
+      </div>
+      <div class="cp-body" id="cpBody" style="display:${checkpointOpen ? 'block' : 'none'}">${cpBodyHtml}</div>
+    </div>`;
+
   return `<div class="settings-card">
     <div class="settings-head">
       <span class="settings-title">⚙ 세팅값</span>
       <button class="icon-btn" onclick="openEditSettings()" title="세팅 수정" style="color:var(--accent2)">✎</button>
     </div>
-    <div class="settings-body">${groups}</div>
+    <div class="settings-body">${groups}${checkpoint}</div>
   </div>`;
 }
 
@@ -2002,7 +2106,12 @@ window.openEditSettings = function() {
       <div class="${cols}">${inputs}</div>
     </div>`;
   }).join('');
-  document.getElementById('modalBody').innerHTML = groups;
+  const cpVal = vals['_checkpoint'] || '';
+  const checkpointInput = `<div class="form-group">
+      <label class="form-label" style="color:var(--accent2)">👁 체크포인트</label>
+      <textarea class="form-textarea" id="set-checkpoint" placeholder="예: 1차 크랙 이후 화력 1단계 낮출 것">${escHtml(cpVal)}</textarea>
+    </div>`;
+  document.getElementById('modalBody').innerHTML = groups + checkpointInput;
   document.getElementById('modalFooter').innerHTML = `
     <button class="btn-cancel" onclick="closeModal()">취소</button>
     <button class="btn-save" onclick="saveSettings()">저장</button>`;
@@ -2020,6 +2129,15 @@ window.saveSettings = async function() {
       if (v) out[gkey][fbKey(k)] = v;
     });
   });
+  const cpEl = document.getElementById('set-checkpoint');
+  const cpVal = cpEl ? cpEl.value.trim() : '';
+  if (cpVal) {
+    const prev = machineSettings[curMachine] || {};
+    out['_checkpoint'] = cpVal;
+    out['_checkpoint_at'] = (cpVal !== (prev['_checkpoint'] || ''))
+      ? todayKST()
+      : (prev['_checkpoint_at'] || todayKST());
+  }
   await dbSaveSettings(curMachine, out);
   closeModal();
 };
@@ -2032,6 +2150,18 @@ function renderItem(item) {
   const thead = `<div class="log-thead">
     <span>1차크랙</span><span>배출</span><span>DTR</span><span style="text-align:right">무게/날짜</span>
   </div>`;
+
+  const ref = item.ref || {};
+  const hasRef = ref.crack || ref.discharge || ref.dtr;
+  const refRow = hasRef ? `<div class="refp-row">
+    <span class="refp-val">${escHtml(ref.crack || '—')}</span>
+    <span class="refp-val">${escHtml(ref.discharge || '—')}</span>
+    <span class="refp-dtr">${escHtml(ref.dtr || '—')}</span>
+    <div class="refp-meta">
+      <span class="refp-tag">★ 기준 프로파일</span>
+      ${ref.at ? `<span class="refp-date">${ref.at}</span>` : ''}
+    </div>
+  </div>` : '';
 
   const rows = show.map(l => {
     const fHtml = l.flag ? `<span class="flag ${flagClass(l.flag)}">${l.flag}</span>` : '';
@@ -2064,7 +2194,7 @@ function renderItem(item) {
         <button class="icon-btn" onclick="confirmDeleteItem('${item.id}')" title="삭제">✕</button>
       </div>
     </div>
-    <div class="log-table">${thead}${rows}</div>
+    <div class="log-table">${thead}${refRow}${rows}</div>
     ${moreHtml}
   </div>`;
 }
@@ -2090,6 +2220,14 @@ window.openAddItem = function() {
     <div class="form-group">
       <label class="form-label">생두투입량 (kg, 선택)</label>
       <input class="form-input" id="fi-input" type="text" placeholder="예: 60, 1kg, 500g, 250g" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label class="form-label" style="color:var(--accent2)">★ 표준 프로파일 (선택)</label>
+      <div class="form-row3">
+        <div><label class="form-label" style="margin-bottom:4px">1차크랙 온도</label><input class="form-input" id="fi-ref-crack" placeholder="예: 196" autocomplete="off" /></div>
+        <div><label class="form-label" style="margin-bottom:4px">배출 온도</label><input class="form-input" id="fi-ref-discharge" placeholder="예: 212" autocomplete="off" /></div>
+        <div><label class="form-label" style="margin-bottom:4px">DTR</label><input class="form-input" id="fi-ref-dtr" placeholder="예: 18%" autocomplete="off" /></div>
+      </div>
     </div>`;
   document.getElementById('modalFooter').innerHTML = `
     <button class="btn-cancel" onclick="closeModal()">취소</button>
@@ -2121,6 +2259,14 @@ window.openEditItem = function(id) {
     <div class="form-group">
       <label class="form-label">생두투입량 (kg, 선택)</label>
       <input class="form-input" id="fi-input" type="text" value="${item.input || ''}" placeholder="예: 60, 1kg, 500g, 250g" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label class="form-label" style="color:var(--accent2)">★ 표준 프로파일 (선택)</label>
+      <div class="form-row3">
+        <div><label class="form-label" style="margin-bottom:4px">1차크랙 온도</label><input class="form-input" id="fi-ref-crack" value="${escHtml((item.ref && item.ref.crack) || '')}" placeholder="예: 196" autocomplete="off" /></div>
+        <div><label class="form-label" style="margin-bottom:4px">배출 온도</label><input class="form-input" id="fi-ref-discharge" value="${escHtml((item.ref && item.ref.discharge) || '')}" placeholder="예: 212" autocomplete="off" /></div>
+        <div><label class="form-label" style="margin-bottom:4px">DTR</label><input class="form-input" id="fi-ref-dtr" value="${escHtml((item.ref && item.ref.dtr) || '')}" placeholder="예: 18%" autocomplete="off" /></div>
+      </div>
     </div>`;
   document.getElementById('modalFooter').innerHTML = `
     <button class="btn-cancel" onclick="closeModal()">취소</button>
@@ -2128,6 +2274,16 @@ window.openEditItem = function(id) {
   bcRender(Array.isArray(item.blendComp) ? item.blendComp : []);
   showModal();
 };
+
+function collectRef(prevRef) {
+  const rc = (document.getElementById('fi-ref-crack').value || '').trim();
+  const rd = (document.getElementById('fi-ref-discharge').value || '').trim();
+  const rt = (document.getElementById('fi-ref-dtr').value || '').trim();
+  if (!rc && !rd && !rt) return null;
+  const prev = prevRef || {};
+  const changed = rc !== (prev.crack || '') || rd !== (prev.discharge || '') || rt !== (prev.dtr || '');
+  return { crack: rc, discharge: rd, dtr: rt, at: changed ? todayKST() : (prev.at || todayKST()) };
+}
 
 window.saveItem = async function() {
   const name = document.getElementById('fi-name').value.trim();
@@ -2141,9 +2297,12 @@ window.saveItem = async function() {
     item.blend = blend;
     item.input = input;
     item.blendComp = blendComp;
+    item.ref = collectRef(item.ref);
     await dbSave(curMachine, item);
   } else {
     const newItem = { id: 'i' + Date.now(), name, blend, input, blendComp, logs: {} };
+    const ref = collectRef(null);
+    if (ref) newItem.ref = ref;
     await dbSave(curMachine, newItem);
   }
   closeModal();
@@ -2871,6 +3030,7 @@ window.switchTab = function(el) {
     curView = 'machine';
     curMachine = el.dataset.m;
   }
+  try { localStorage.setItem(LAST_TAB_KEY, JSON.stringify({ view: curView, machine: curMachine })); } catch (e) {}
   render();
 };
 
@@ -2889,6 +3049,8 @@ window.bgClose = function(e) {
   if (e.target === document.getElementById('modalBg')) closeModal();
 };
 
+applyActiveTab();
+applyTheme(curTheme);
 if (DB_URL) { initFirebase(DB_URL); } else { render(); }
 </script>
 
