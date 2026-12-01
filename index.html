@@ -43,6 +43,18 @@
   .sync-dot.ok { background: var(--green); }
   .sync-dot.err { background: var(--red); }
   .sync-label { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .trash-btn { position: relative; border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; border-radius: 6px; color: var(--text2); }
+  .trash-btn:active { background: var(--surface2); }
+  .trash-count { position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--red); color: #fff; font-size: 9px; font-family: var(--mono); font-weight: 500; display: none; align-items: center; justify-content: center; line-height: 15px; }
+  .trash-count.show { display: flex; }
+  .trash-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .trash-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .trash-tag { font-size: 9px; font-family: var(--mono); font-weight: 500; padding: 1px 6px; border-radius: 3px; background: var(--surface2); color: var(--text2); }
+  .trash-name { font-size: 14px; font-weight: 500; margin-top: 5px; }
+  .trash-meta { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+  .trash-btns { display: flex; gap: 6px; margin-top: 9px; }
+  .trash-restore { flex: 1; padding: 7px 0; background: var(--accent); border: none; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; font-family: var(--sans); }
+  .trash-purge { padding: 7px 12px; background: rgba(192,48,48,.08); border: 1px solid rgba(192,48,48,.2); border-radius: 6px; color: var(--red); font-size: 12px; cursor: pointer; font-family: var(--sans); }
 
   .tabs {
     display: flex;
@@ -67,6 +79,11 @@
     border-radius: 10px;
     margin-bottom: 12px;
     overflow: hidden;
+  }
+  .item-card-flash { animation: itemCardFlash 1.2s ease; }
+  @keyframes itemCardFlash {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(184,112,32,0); }
+    25% { box-shadow: 0 0 0 2px var(--accent); }
   }
   .item-head {
     display: flex; align-items: center; justify-content: space-between;
@@ -330,6 +347,7 @@
 <div class="header">
   <div class="logo">ULL<span> / 로스팅 프로파일</span></div>
   <div class="header-right">
+    <button class="trash-btn" id="trashBtn" onclick="openTrash()" title="휴지통">🗑<span class="trash-count" id="trashCount"></span></button>
     <div class="sync-dot ok" id="syncDot"></div>
     <span class="sync-label" id="syncLabel">동기화됨</span>
   </div>
@@ -1718,6 +1736,7 @@ let dashDate = todayKST();
 let editingItemId = null;
 let editingLogId = null;
 let detailItemId = null;
+let pendingScrollItemId = null;
 
 let intakeState = [];
 function monthsAgoKST(n) {
@@ -1728,6 +1747,7 @@ function monthsAgoKST(n) {
 let intakeFrom = monthsAgoKST(2);
 let intakeTo = todayKST();
 let editingIntakeId = null;
+let trashState = [];
 
 function initFirebase(url) {
   DB_URL = url;
@@ -1764,6 +1784,13 @@ function startSync() {
     const data = snap.val();
     intakeState = data ? Object.entries(data).map(([id, v]) => ({ id, ...v })) : [];
     render();
+  });
+
+  const trashRef = ref(db, 'trash');
+  onValue(trashRef, snap => {
+    const data = snap.val();
+    trashState = data ? Object.entries(data).map(([id, v]) => ({ id, ...v })) : [];
+    updateTrashBadge();
   });
 
   const setRef = ref(db, 'settings');
@@ -1878,6 +1905,19 @@ function renderItemList() {
     listEl.innerHTML = `<div class="empty">"${searchQuery}" 검색 결과가 없습니다</div>`;
   } else {
     listEl.innerHTML = items.map(renderItem).join('');
+  }
+
+  if (pendingScrollItemId) {
+    pendingScrollItemId = null;
+    const topCard = listEl.querySelector('.item-card');
+    if (topCard) {
+      requestAnimationFrame(() => {
+        const y = topCard.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        topCard.classList.add('item-card-flash');
+        setTimeout(() => topCard.classList.remove('item-card-flash'), 1200);
+      });
+    }
   }
 }
 
@@ -2012,7 +2052,7 @@ function renderItem(item) {
   const blendHtml = item.blend ? `<div class="item-blend">${item.blend}</div>` : '';
   const inputHtml = item.input ? `<span class="item-input">${/[a-zA-Z]/.test(item.input) ? item.input : item.input + 'kg'}</span>` : '';
 
-  return `<div class="item-card">
+  return `<div class="item-card" data-item-id="${item.id}">
     <div class="item-head">
       <div class="item-name-wrap">
         <span class="item-name">${item.name}${inputHtml}</span>
@@ -2158,9 +2198,20 @@ window.confirmDeleteItem = function(id) {
 };
 
 window.doDeleteItem = async function(id) {
+  const item = findItem(id);
+  if (item) {
+    const { id: _omit, ...data } = item;
+    await archiveToTrash({ type: 'item', machine: curMachine, originalId: id, itemId: id, itemName: item.name || '', deletedAt: Date.now(), data });
+  }
   await dbDelete(curMachine, id);
   closeModal();
 };
+
+async function archiveToTrash(entry) {
+  if (!db) return;
+  const tid = 't' + Date.now() + Math.floor(Math.random() * 1000);
+  await set(ref(db, `trash/${tid}`), entry);
+}
 
 function logFormHtml(l = {}) {
   const crack = l.crack || '';
@@ -2299,6 +2350,7 @@ window.openEditLog = function(itemId, logId) {
 
 window.saveLog = async function() {
   const data = getLogFormData();
+  pendingScrollItemId = editingItemId;
   if (editingLogId) {
     const existing = (findItem(editingItemId)?.logs || {})[editingLogId] || {};
     if (existing.time) data.time = existing.time;
@@ -2313,8 +2365,89 @@ window.saveLog = async function() {
 
 window.doDeleteLog = async function() {
   if (!confirm('이 배치 기록을 삭제할까요?')) return;
+  const item = findItem(editingItemId);
+  const log = (item && item.logs) ? item.logs[editingLogId] : null;
+  if (log) {
+    await archiveToTrash({ type: 'log', machine: curMachine, originalId: editingLogId, itemId: editingItemId, itemName: (item && item.name) || '', deletedAt: Date.now(), data: log });
+  }
   await remove(ref(db, `profiles/${curMachine}/${editingItemId}/logs/${editingLogId}`));
   closeModal();
+};
+
+function updateTrashBadge() {
+  const badge = document.getElementById('trashCount');
+  if (!badge) return;
+  const n = trashState.length;
+  badge.textContent = n > 99 ? '99+' : String(n);
+  badge.classList.toggle('show', n > 0);
+}
+
+function fmtTrashTime(ms) {
+  if (!ms) return '';
+  const s = new Date(ms + 9 * 3600 * 1000).toISOString();
+  return s.slice(0, 10) + ' ' + s.slice(11, 16);
+}
+
+window.openTrash = function() {
+  const list = trashState.slice().sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+  document.getElementById('modalTitle').textContent = '🗑 휴지통';
+  let body;
+  if (!list.length) {
+    body = '<div class="empty">휴지통이 비어 있습니다.</div>';
+  } else {
+    body = list.map(t => {
+      const isItem = t.type === 'item';
+      const tag = isItem ? '품목' : '배치';
+      let detail, name;
+      if (isItem) {
+        const logN = (t.data && t.data.logs) ? Object.keys(t.data.logs).length : 0;
+        detail = `${t.machine} · 로그 ${logN}개`;
+        name = t.itemName || '(이름없음)';
+      } else {
+        const d = t.data || {};
+        detail = [t.machine, t.itemName].filter(Boolean).join(' · ') + (d.date ? ` · ${d.date}` : '');
+        name = (t.itemName || '배치') + ' 배치 기록';
+      }
+      return `<div class="trash-item">
+        <div class="trash-item-head">
+          <span class="trash-tag">${tag}</span>
+          <span class="trash-meta">${fmtTrashTime(t.deletedAt)} 삭제</span>
+        </div>
+        <div class="trash-name">${name}</div>
+        <div class="trash-meta">${detail}</div>
+        <div class="trash-btns">
+          <button class="trash-restore" onclick="restoreTrash('${t.id}')">복원</button>
+          <button class="trash-purge" onclick="purgeTrash('${t.id}')">완전삭제</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalFooter').innerHTML = `<button class="btn-cancel" style="flex:1" onclick="closeModal()">닫기</button>`;
+  showModal();
+};
+
+window.restoreTrash = async function(tid) {
+  const t = trashState.find(x => x.id === tid);
+  if (!t || !db) return;
+  if (t.type === 'item') {
+    await set(ref(db, `profiles/${t.machine}/${t.originalId}`), t.data);
+  } else {
+    await set(ref(db, `profiles/${t.machine}/${t.itemId}/logs/${t.originalId}`), t.data);
+  }
+  await remove(ref(db, `trash/${tid}`));
+  trashState = trashState.filter(x => x.id !== tid);
+  updateTrashBadge();
+  openTrash();
+};
+
+window.purgeTrash = async function(tid) {
+  if (!confirm('이 항목을 완전히 삭제할까요? 되돌릴 수 없습니다.')) return;
+  if (!db) return;
+  await remove(ref(db, `trash/${tid}`));
+  trashState = trashState.filter(x => x.id !== tid);
+  updateTrashBadge();
+  openTrash();
 };
 
 window.openDetail = function(itemId) {
