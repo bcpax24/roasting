@@ -265,6 +265,20 @@
   .ref-row .rw { color: var(--green); font-weight: 500; }
   .ref-hint { font-size: 10px; color: var(--text3); margin-top: 7px; text-align: center; }
 
+  .timer-toggle { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tmode-btn { flex: 1; padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text2); font-size: 13px; font-family: var(--sans); cursor: pointer; }
+  .tmode-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .timer-panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+  .tmr-clock { text-align: center; font-family: var(--mono); font-size: 42px; font-weight: 500; color: var(--accent); line-height: 1; }
+  .tmr-sub { text-align: center; font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 5px; }
+  .tmr-markers { margin: 12px 0; }
+  .tmr-mk { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); font-size: 12px; }
+  .tmr-mk > span:first-child { color: var(--text2); }
+  .tmr-mk > span:last-child { font-family: var(--mono); font-weight: 500; color: var(--text); }
+  .tmr-mk.on > span:first-child { color: var(--accent2); font-weight: 500; }
+  .tmr-main { width: 100%; padding: 15px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; font-family: var(--sans); cursor: pointer; }
+  .tmr-main:disabled { background: var(--surface); color: var(--text3); border: 1px solid var(--border); cursor: default; }
+
   .form-group { margin-bottom: 14px; }
   .form-label { display: block; font-size: 11px; color: var(--text3); font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
   .form-input, .form-textarea, .form-select {
@@ -2372,13 +2386,17 @@ async function archiveToTrash(entry) {
   await set(ref(db, `trash/${tid}`), entry);
 }
 
+function splitTempTime(s) {
+  const parts = (s || '').trim().split(/\s+/).filter(Boolean);
+  let temp = '', time = '';
+  parts.forEach(p => { if (p.includes(':')) time = p; else temp = p; });
+  return { temp, time };
+}
+
 function logFormHtml(l = {}) {
-  const crack = l.crack || '';
-  const crackTemp = crack.split(' ')[0] || '';
-  const crackTime = crack.split(' ')[1] || '';
-  const dis = l.discharge || '';
-  const disTemp = dis.split(' ')[0] || '';
-  const disTime = dis.split(' ')[1] || '';
+  const { temp: crackTemp, time: crackTime } = splitTempTime(l.crack);
+  const { temp: disTemp, time: disTime } = splitTempTime(l.discharge);
+  const disTempPh = curMachine === 'CBOB-5' ? '-' : '온도 197';
   return `
     <div class="form-group">
       <label class="form-label">날짜</label>
@@ -2394,7 +2412,7 @@ function logFormHtml(l = {}) {
     <div class="form-group">
       <label class="form-label">배출</label>
       <div class="form-row2">
-        <input class="form-input" id="fl-dt" type="number" placeholder="온도 197" value="${disTemp}" />
+        <input class="form-input" id="fl-dt" type="number" placeholder="${disTempPh}" value="${disTemp}" />
         <input class="form-input" id="fl-dtime" placeholder="시간 20:10" value="${disTime}" />
       </div>
     </div>
@@ -2471,22 +2489,41 @@ function refPanelHtml(itemId) {
 window.fillFromRef = function(payload) {
   let d;
   try { d = JSON.parse(decodeURIComponent(payload)); } catch(e) { return; }
-  const crackParts = (d.crack || '').split(' ');
-  const disParts = (d.discharge || '').split(' ');
+  const c = splitTempTime(d.crack);
+  const dis = splitTempTime(d.discharge);
   const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-  set('fl-ct', crackParts[0] || '');
-  set('fl-ctime', crackParts[1] || '');
-  set('fl-dt', disParts[0] || '');
-  set('fl-dtime', disParts[1] || '');
+  set('fl-ct', c.temp);
+  set('fl-ctime', c.time);
+  set('fl-dt', dis.temp);
+  set('fl-dtime', dis.time);
   set('fl-dtr', d.dtr || '');
   set('fl-weight', d.weight || '');
 };
 
+function timerSectionHtml() {
+  return `
+    <div class="timer-toggle">
+      <button type="button" class="tmode-btn on" id="tmode-manual" onclick="setTimerMode(false)">✎ 수기 입력</button>
+      <button type="button" class="tmode-btn" id="tmode-timer" onclick="setTimerMode(true)">⏱ 타이머</button>
+    </div>
+    <div class="timer-panel" id="timerPanel" style="display:none">
+      <div class="tmr-clock" id="tmrClock">0:00</div>
+      <div class="tmr-sub">투입 후 경과 · 온도/무게는 아래에서 입력</div>
+      <div class="tmr-markers">
+        <div class="tmr-mk" id="tmk-charge"><span>투입 시작</span><span id="tmr-charge">—</span></div>
+        <div class="tmr-mk" id="tmk-crack"><span>1차크랙</span><span id="tmr-crack">—</span></div>
+        <div class="tmr-mk" id="tmk-dis"><span>배출</span><span id="tmr-dis">—</span></div>
+      </div>
+      <button type="button" class="tmr-main" id="tmrMain" onclick="tmrAdvance()">투입 시작</button>
+    </div>`;
+}
+
 window.openAddLog = function(itemId) {
   editingLogId = null;
   editingItemId = itemId;
+  tmrCleanup();
   document.getElementById('modalTitle').textContent = '배치 기록 추가';
-  document.getElementById('modalBody').innerHTML = refPanelHtml(itemId) + logFormHtml();
+  document.getElementById('modalBody').innerHTML = timerSectionHtml() + refPanelHtml(itemId) + logFormHtml();
   document.getElementById('modalFooter').innerHTML = `
     <button class="btn-cancel" onclick="closeModal()">취소</button>
     <button class="btn-save" onclick="saveLog()">저장</button>`;
@@ -2531,6 +2568,64 @@ window.doDeleteLog = async function() {
   }
   await remove(ref(db, `profiles/${curMachine}/${editingItemId}/logs/${editingLogId}`));
   closeModal();
+};
+
+let tmrStartMs = 0, tmrInterval = null, tmrCrackSec = null, tmrDisSec = null, tmrState = 'idle', tmrWake = null;
+function tmrFmt(s) { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60), ss = s % 60; return m + ':' + (ss < 10 ? '0' : '') + ss; }
+function tmrElapsed() { return (Date.now() - tmrStartMs) / 1000; }
+function tmrTick() { const el = document.getElementById('tmrClock'); if (el) el.textContent = tmrFmt(tmrElapsed()); }
+async function tmrWakeOn() { try { if ('wakeLock' in navigator) tmrWake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function tmrWakeOff() { try { if (tmrWake) { tmrWake.release(); tmrWake = null; } } catch (e) {} }
+function tmrSetField(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
+function tmrSetMk(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function tmrSetMain(t) { const b = document.getElementById('tmrMain'); if (b) b.textContent = t; }
+function tmrActiveMk(id) { ['tmk-charge', 'tmk-crack', 'tmk-dis'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.toggle('on', x === id); }); }
+
+function tmrCleanup() {
+  if (tmrInterval) { clearInterval(tmrInterval); tmrInterval = null; }
+  tmrWakeOff();
+  tmrStartMs = 0; tmrCrackSec = null; tmrDisSec = null; tmrState = 'idle';
+}
+
+window.setTimerMode = function(on) {
+  const panel = document.getElementById('timerPanel');
+  if (panel) panel.style.display = on ? 'block' : 'none';
+  const m = document.getElementById('tmode-manual'), t = document.getElementById('tmode-timer');
+  if (m) m.classList.toggle('on', !on);
+  if (t) t.classList.toggle('on', on);
+};
+
+window.tmrAdvance = function() {
+  if (tmrState === 'idle') {
+    tmrStartMs = Date.now();
+    tmrState = 'running';
+    tmrSetMk('tmr-charge', '0:00');
+    tmrInterval = setInterval(tmrTick, 250);
+    tmrTick();
+    tmrWakeOn();
+    tmrSetMain('1차크랙 기록');
+    tmrActiveMk('tmk-crack');
+  } else if (tmrState === 'running') {
+    tmrCrackSec = tmrElapsed();
+    const v = tmrFmt(tmrCrackSec);
+    tmrSetMk('tmr-crack', v);
+    tmrSetField('fl-ctime', v);
+    tmrState = 'crack';
+    tmrSetMain('배출 기록');
+    tmrActiveMk('tmk-dis');
+  } else if (tmrState === 'crack') {
+    tmrDisSec = tmrElapsed();
+    const v = tmrFmt(tmrDisSec);
+    tmrSetMk('tmr-dis', v);
+    tmrSetField('fl-dtime', v);
+    if (tmrCrackSec != null) tmrSetField('fl-dtr', tmrFmt(tmrDisSec - tmrCrackSec));
+    if (tmrInterval) { clearInterval(tmrInterval); tmrInterval = null; }
+    tmrWakeOff();
+    tmrState = 'done';
+    tmrActiveMk(null);
+    const b = document.getElementById('tmrMain');
+    if (b) { b.textContent = '완료 — 아래에서 저장'; b.disabled = true; }
+  }
 };
 
 function updateTrashBadge() {
@@ -3044,6 +3139,7 @@ function showModal() { document.getElementById('modalBg').classList.add('show');
 window.closeModal = function() {
   document.getElementById('modalBg').classList.remove('show');
   editingItemId = null; editingLogId = null; editingIntakeId = null;
+  tmrCleanup();
 };
 window.bgClose = function(e) {
   if (e.target === document.getElementById('modalBg')) closeModal();
