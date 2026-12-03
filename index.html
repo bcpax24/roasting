@@ -2345,6 +2345,17 @@ window.saveItem = async function() {
   if (!name) return;
   if (editingItemId) {
     const item = findItem(editingItemId);
+    // 구성/투입량을 바꾸기 전에, 스냅샷이 없는 기존 로그를 '현재(변경 전)' 값으로 동결
+    if (item.logs) {
+      Object.values(item.logs).forEach(l => {
+        if (!(Array.isArray(l.compSnap) && l.compSnap.length) && Array.isArray(item.blendComp) && item.blendComp.length) {
+          l.compSnap = item.blendComp;
+        }
+        if ((l.inputSnap == null || l.inputSnap === '') && item.input) {
+          l.inputSnap = item.input;
+        }
+      });
+    }
     item.name = name;
     item.blend = blend;
     item.input = input;
@@ -2585,12 +2596,17 @@ window.openEditLog = function(itemId, logId) {
 window.saveLog = async function() {
   const data = getLogFormData();
   pendingScrollItemId = editingItemId;
+  const item = findItem(editingItemId);
   if (editingLogId) {
-    const existing = (findItem(editingItemId)?.logs || {})[editingLogId] || {};
+    const existing = (item?.logs || {})[editingLogId] || {};
     if (existing.time) data.time = existing.time;
+    if (Array.isArray(existing.compSnap) && existing.compSnap.length) data.compSnap = existing.compSnap;
+    if (existing.inputSnap != null && existing.inputSnap !== '') data.inputSnap = existing.inputSnap;
     await set(ref(db, `profiles/${curMachine}/${editingItemId}/logs/${editingLogId}`), data);
   } else {
     data.time = nowTimeKST();
+    if (item && Array.isArray(item.blendComp) && item.blendComp.length) data.compSnap = item.blendComp;
+    if (item && item.input) data.inputSnap = item.input;
     const logId = 'l' + Date.now();
     await set(ref(db, `profiles/${curMachine}/${editingItemId}/logs/${logId}`), data);
   }
@@ -2828,7 +2844,7 @@ function renderDashboard() {
     <div class="dsub ${dashSub==='today'?'on':''}" onclick="setDashSub('today')">현황</div>
     <div class="dsub ${dashSub==='date'?'on':''}" onclick="setDashSub('date')">날짜조회</div>
     <div class="dsub ${dashSub==='intake'?'on':''}" onclick="setDashSub('intake')">입고</div>
-    <div class="dsub ${dashSub==='origin'?'on':''}" onclick="setDashSub('origin')">산지별</div>
+    <div class="dsub ${dashSub==='origin'?'on':''}" onclick="setDashSub('origin')">사용량</div>
     <div class="dsub ${dashSub==='blend'?'on':''}" onclick="setDashSub('blend')">블렌드</div>
   </div>`;
   let body = '';
@@ -3087,14 +3103,16 @@ function originUsage(period) {
   const usage = {};
   allItemsFlat().forEach(({ item }) => {
     const logs = item.logs ? Object.values(item.logs) : [];
-    const kgEach = parseInputKg(item.input);
-    if (!kgEach) return;
     logs.forEach(l => {
       if (!l.date) return;
       if (from) { const d = new Date(l.date + 'T00:00:00'); if (d < from) return; }
+      // \uB85C\uC2A4\uD305 \uC2DC\uC810\uC5D0 \uACE0\uC815\uB41C \uAC12(\uC2A4\uB0C5\uC0F7) \uC6B0\uC120, \uC5C6\uC73C\uBA74 \uD604\uC7AC \uAC12\uC73C\uB85C \uD3F4\uBC31
+      const kgEach = (l.inputSnap != null && l.inputSnap !== '') ? parseInputKg(l.inputSnap) : parseInputKg(item.input);
+      if (!kgEach) return;
       const totalForBatch = kgEach;
-      if (Array.isArray(item.blendComp) && item.blendComp.length) {
-        item.blendComp.forEach(c => {
+      const comp = (Array.isArray(l.compSnap) && l.compSnap.length) ? l.compSnap : item.blendComp;
+      if (Array.isArray(comp) && comp.length) {
+        comp.forEach(c => {
           const kg = totalForBatch * (c.pct / 100);
           usage[c.origin] = (usage[c.origin] || 0) + kg;
         });
