@@ -7,6 +7,10 @@
 <script>
 (function(){try{var s=localStorage.getItem('wondag_theme');var d=(s==='dark')||(s!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
 </script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://ull-roasting-default-rtdb.firebaseio.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b87020'/%3E%3Cpath d='M10 22C18 30 20 40 28 40C38 40 40 20 54 14' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='40' r='3.2' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap');
@@ -191,6 +195,10 @@
   }
   .add-item-btn:hover { border-color: var(--accent); color: var(--accent); }
   .add-item-btn:active { transform: scale(.98); }
+
+  .app-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 70px 16px; color: var(--text3); font-size: 13px; font-family: var(--mono); }
+  .app-spinner { width: 26px; height: 26px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: appSpin .8s linear infinite; }
+  @keyframes appSpin { to { transform: rotate(360deg); } }
 
   .empty { text-align: center; padding: 40px 16px; color: var(--text3); font-size: 13px; }
 
@@ -1758,6 +1766,13 @@
     </div></div>
     
   </div></div><button class="add-item-btn" onclick="openAddItem()">＋ 품목 추가</button></div>
+<script>
+(function(){
+  var c=document.getElementById('content'); if(!c) return;
+  var cached=null; try{ cached=localStorage.getItem('wondag_content_cache'); }catch(e){}
+  c.innerHTML = cached || '<div class="app-loading"><div class="app-spinner"></div><div>불러오는 중…</div></div>';
+})();
+</script>
 
 <div class="modal-bg" id="modalBg" onclick="bgClose(event)">
   <div class="modal">
@@ -1943,6 +1958,13 @@ async function dbSaveSettings(machine, vals) {
   await set(ref(db, `settings/${machine}`), vals);
 }
 
+function cacheContent() {
+  try {
+    const el = document.getElementById('content');
+    if (el) localStorage.setItem('wondag_content_cache', el.innerHTML);
+  } catch (e) {}
+}
+
 function render() {
   const el = document.getElementById('content');
   if (!DB_URL) { el.innerHTML = configBanner(); return; }
@@ -1972,6 +1994,7 @@ function render() {
     document.getElementById('searchClear').classList.toggle('show', !!searchQuery);
   }
   renderItemList();
+  cacheContent();
 }
 
 function itemRecency(item) {
@@ -2854,6 +2877,7 @@ function renderDashboard() {
   else if (dashSub === 'origin') body = dashOrigin();
   else if (dashSub === 'blend') body = dashBlend();
   el.innerHTML = subTabs + body;
+  cacheContent();
 }
 
 window.setDashSub = function(s) { dashSub = s; renderDashboard(); };
