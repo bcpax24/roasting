@@ -403,6 +403,7 @@
   .i-pend { display: inline-block; font-size: 9px; font-family: var(--mono); font-weight: 500; padding: 1px 5px; border-radius: 3px; background: rgba(184,112,32,.12); color: var(--accent); border: 1px solid rgba(184,112,32,.3); }
   .i-d1 { font-size: 11px; font-family: var(--mono); color: var(--blue); font-weight: 500; }
   .i-d2 { font-size: 9px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+  .i-d3 { font-size: 9px; color: var(--green); font-family: var(--mono); font-weight: 500; margin-top: 1px; }
   .i-nm { font-size: 12px; font-weight: 500; letter-spacing: -.01em; }
   .i-sup { font-size: 10px; color: var(--text2); font-family: var(--mono); margin-top: 1px; }
   .i-qty { font-family: var(--mono); font-size: 11px; color: var(--green); font-weight: 500; }
@@ -2866,7 +2867,7 @@ function renderDashboard() {
   const subTabs = `<div class="dash-sub">
     <div class="dsub ${dashSub==='today'?'on':''}" onclick="setDashSub('today')">현황</div>
     <div class="dsub ${dashSub==='date'?'on':''}" onclick="setDashSub('date')">날짜조회</div>
-    <div class="dsub ${dashSub==='intake'?'on':''}" onclick="setDashSub('intake')">입고</div>
+    <div class="dsub ${dashSub==='intake'?'on':''}" onclick="setDashSub('intake')">생두입고</div>
     <div class="dsub ${dashSub==='origin'?'on':''}" onclick="setDashSub('origin')">사용량</div>
     <div class="dsub ${dashSub==='blend'?'on':''}" onclick="setDashSub('blend')">블렌드</div>
   </div>`;
@@ -2966,9 +2967,10 @@ function intakeRowHtml(r) {
   const q = parseFloat(r.qty) || 0;
   const u = parseFloat(r.unitPrice) || 0;
   const pending = !r.inDate;
+  const openLine = r.openDate ? `<div class="i-d3">개봉 ${fmtMd(r.openDate)}</div>` : '';
   const dateCell = pending
-    ? `<span class="i-pend">미입고</span><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>`
-    : `<div class="i-d1">${fmtMd(r.inDate)}</div><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>`;
+    ? `<span class="i-pend">미입고</span><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>${openLine}`
+    : `<div class="i-d1">${fmtMd(r.inDate)}</div><div class="i-d2">주문 ${fmtMd(r.orderDate)}</div>${openLine}`;
   return `<div class="i-row${pending ? ' i-row-pending' : ''}" onclick="openEditIntake('${r.id}')">
     <div>${dateCell}</div>
     <div><div class="i-nm">${r.item || '—'}</div>${r.supplier ? `<div class="i-sup">${r.supplier}</div>` : ''}</div>
@@ -3042,6 +3044,10 @@ function intakeFormHtml(r = {}) {
       </div>
     </div>
     <div class="form-group">
+      <label class="form-label" style="color:var(--green)">개봉일 (사용시작) · 선택</label>
+      <input type="date" class="form-input" id="fin-open" value="${r.openDate || ''}" />
+    </div>
+    <div class="form-group">
       <label class="form-label">품목</label>
       <input class="form-input" id="fin-item" value="${r.item || ''}" placeholder="예: 브라질 세하도" autocomplete="off" />
     </div>
@@ -3102,6 +3108,7 @@ window.saveIntake = async function() {
   const data = {
     orderDate: document.getElementById('fin-order').value,
     inDate: document.getElementById('fin-in').value,
+    openDate: document.getElementById('fin-open').value,
     item: document.getElementById('fin-item').value.trim(),
     qty: document.getElementById('fin-qty').value.trim(),
     unitPrice: document.getElementById('fin-price').value.trim(),
