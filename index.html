@@ -301,6 +301,10 @@
     transition: border-color .15s; -webkit-appearance: none;
   }
   .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--accent); }
+  /* 모바일(iOS Safari 등)에서 값이 비어있는 date 입력칸이 좁게 렌더되는 현상 방지 */
+  .form-input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 42px; display: block; }
+  .form-input[type="date"]::-webkit-datetime-edit { width: 100%; }
+  .form-input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   .form-textarea { height: 72px; resize: vertical; font-family: var(--sans); }
   .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23a8a49e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
   .form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
